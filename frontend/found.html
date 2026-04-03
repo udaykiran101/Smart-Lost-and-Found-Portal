@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Found Item</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<div class="container">
+
+    <h2>📍 Found Item</h2>
+    <p>Help others by reporting found items</p>
+
+    <!-- ENVIRONMENT -->
+    <select id="env">
+        <option value="">Select Environment</option>
+        <option value="Campus">🏫 Campus</option>
+        <option value="Office">🏢 Office</option>
+        <option value="City">🌆 City</option>
+    </select>
+
+    <!-- ITEM NAME -->
+    <input id="name" placeholder="Item Name">
+
+    <!-- LOCATION TYPE -->
+    <select id="locationType" onchange="toggleLocation()">
+        <option value="current">📍 Use Current Location</option>
+        <option value="manual">✏️ Enter Location Manually</option>
+    </select>
+
+    <!-- MANUAL LOCATION -->
+    <input id="location" placeholder="Enter Location" style="display:none;">
+
+    <!-- IMAGE -->
+    <input type="file" id="image">
+
+    <!-- IMAGE PREVIEW -->
+    <img id="preview">
+
+    <button onclick="submitFound()">Submit</button>
+
+    <!-- MESSAGE -->
+    <div id="msg"></div>
+
+</div>
+
+<script>
+
+const API = "http://localhost:3000";
+
+function submitFound(){
+
+    console.log("🔥 Button clicked");
+
+    const name = document.getElementById("name").value;
+    const env = document.getElementById("env").value;
+    const type = document.getElementById("locationType").value;
+
+    const user = JSON.parse(localStorage.getItem("currentUser"));
+
+    // ✅ VALIDATION (FIXED)
+    if(!name || !env){
+        showMsg("❌ Please fill required fields","error");
+        return;
+    }
+
+    if(!user){
+        showMsg("❌ Please login first","error");
+        return;
+    }
+
+    if(type === "current"){
+
+        navigator.geolocation.getCurrentPosition(pos => {
+
+            const lat = pos.coords.latitude;
+            const lon = pos.coords.longitude;
+
+            sendData(`${lat},${lon}`);
+
+        }, () => {
+            showMsg("❌ Location permission denied","error");
+        });
+
+    } else {
+
+        const manualLoc = document.getElementById("location").value;
+
+        if(!manualLoc){
+            showMsg("❌ Enter location","error");
+            return;
+        }
+
+        sendData(manualLoc);
+    }
+}
+
+// SHOW/HIDE LOCATION
+function toggleLocation(){
+    const type = document.getElementById("locationType").value;
+
+    if(type === "manual"){
+        document.getElementById("location").style.display = "block";
+    } else {
+        document.getElementById("location").style.display = "none";
+    }
+}
+
+// SEND DATA
+function sendData(finalLocation){
+
+    const name = document.getElementById("name").value;
+    const env = document.getElementById("env").value;
+    const user = JSON.parse(localStorage.getItem("currentUser"));
+
+    fetch(`${API}/addFound`,{
+        method:"POST",
+        headers:{"Content-Type":"application/json"},
+        body:JSON.stringify({
+            itemName: name,
+            location: finalLocation,
+            environment: env,
+            user: {
+                name: user.name,
+                phone: user.phone,
+                address: user.address
+            }
+        })
+    })
+    .then(res => res.json())
+    .then(data => {
+
+        console.log("Saved:", data);
+
+        showMsg("✅ Item submitted successfully","success");
+
+        setTimeout(()=>{
+            window.location.href="dashboard.html";
+        },2000);
+
+    })
+    .catch(err=>{
+        console.error(err);
+        showMsg("❌ Server error","error");
+    });
+    // 🔔 CHECK MATCHING LOST USERS
+let requests = JSON.parse(localStorage.getItem("notifications")) || [];
+
+requests.forEach(req => {
+
+    if(
+        req.itemName.toLowerCase().includes(name.toLowerCase()) &&
+        req.location.toLowerCase().includes(finalLocation.toLowerCase())
+    ){
+        showMsg(`🔔 Notification sent to ${req.user.name}`, "success");
+    }
+
+});
+}
+
+
+// IMAGE PREVIEW (SAFE)
+window.onload = function(){
+    document.getElementById("image").addEventListener("change", function(e){
+
+        const file = e.target.files[0];
+
+        if(file){
+            const reader = new FileReader();
+
+            reader.onload = function(){
+                const img = document.getElementById("preview");
+                img.src = reader.result;
+                img.style.display = "block";
+            }
+
+            reader.readAsDataURL(file);
+        }
+    });
+}
+
+// MESSAGE
+function showMsg(text,type){
+    document.getElementById("msg").innerHTML =
+        `<div class="message ${type}">${text}</div>`;
+}
+
+</script>
+
+</body>
+</html>

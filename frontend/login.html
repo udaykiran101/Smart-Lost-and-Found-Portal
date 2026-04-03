@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>Login</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<div class="container">
+
+<h2>✨ Smart Lost & Found Portal</h2>
+
+<div id="loginBox">
+<input id="username" placeholder="Username">
+<input id="password" type="password" placeholder="Password">
+<button onclick="login()">Login</button>
+
+<p onclick="showRegister()">Create account</p>
+</div>
+
+<div id="registerBox" style="display:none;">
+<input id="name" placeholder="Name">
+<input id="phone" placeholder="Phone">
+<input id="address" placeholder="Address">
+<input id="regUser" placeholder="Username">
+<input id="regPass" type="password" placeholder="Password">
+
+<button onclick="register()">Register</button>
+<p onclick="showLogin()">Back to login</p>
+</div>
+
+<div id="msg"></div>
+
+</div>
+
+<script>
+function showRegister(){
+loginBox.style.display="none";
+registerBox.style.display="block";
+}
+
+function showLogin(){
+loginBox.style.display="block";
+registerBox.style.display="none";
+}
+
+function register(){
+
+    const userData = {
+        name: document.getElementById("name").value,   // ✅ FIXED
+        phone: document.getElementById("phone").value,
+        address: document.getElementById("address").value,
+        username: document.getElementById("regUser").value,
+        password: document.getElementById("regPass").value
+    };
+
+    let users = JSON.parse(localStorage.getItem("users")) || [];
+
+    users.push(userData);
+
+    localStorage.setItem("users", JSON.stringify(users));
+
+    showMsg("Registered Successfully","success");
+
+    showLogin();
+}
+
+function login(){
+
+let users=JSON.parse(localStorage.getItem("users"))||[];
+
+let user=users.find(u=>u.username===username.value && u.password===password.value);
+
+if(user){
+localStorage.setItem("currentUser",JSON.stringify(user));
+window.location.href="dashboard.html";
+}else{
+showMsg("Invalid login","error");
+}
+}
+
+function showMsg(text,type){
+msg.innerHTML=`<div class="message ${type}">${text}</div>`;
+}
+</script>
+
+</body>
+</html>

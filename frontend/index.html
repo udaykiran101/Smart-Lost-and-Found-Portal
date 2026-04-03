@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Smart Lost & Found Portal</title>
+
+    <style>
+        body {
+            font-family: Arial;
+            padding: 20px;
+            background: #f4f4f4;
+        }
+
+        h2 {
+            color: #333;
+        }
+
+        input {
+            margin: 5px;
+            padding: 8px;
+            width: 250px;
+        }
+
+        button {
+            margin: 5px;
+            padding: 10px;
+            background: blue;
+            color: white;
+            border: none;
+            cursor: pointer;
+        }
+
+        button:hover {
+            background: darkblue;
+        }
+
+        #result {
+            margin-top: 20px;
+            color: green;
+            font-weight: bold;
+        }
+    </style>
+</head>
+
+<body>
+
+<h2>Smart Lost & Found Portal</h2>
+
+<!-- LOST -->
+<h3>I Lost Something</h3>
+<input id="lostName" placeholder="Item Name"><br>
+<input id="lostLocation" placeholder="Location"><br>
+<input id="lostDesc" placeholder="Description"><br>
+
+<input id="userName" placeholder="Your Name"><br>
+<input id="phone" placeholder="Phone Number"><br>
+<input id="address" placeholder="Address"><br>
+
+<button onclick="addLost()">Submit Lost</button>
+
+<hr>
+
+<!-- FOUND -->
+<h3>I Found Something</h3>
+<input id="foundName" placeholder="Item Name"><br>
+<input id="foundLocation" placeholder="Location"><br>
+
+<button onclick="addFound()">Submit Found</button>
+
+<hr>
+
+<button onclick="checkMatch()">Check Match</button>
+
+<h3 id="result"></h3>
+
+<script>
+const API = "http://localhost:3000";
+
+// Add Lost Item
+function addLost() {
+    fetch(API + "/addItem", {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({
+            itemName: document.getElementById("lostName").value,
+            location: document.getElementById("lostLocation").value,
+            description: document.getElementById("lostDesc").value,
+            type: "LOST",
+            userName: document.getElementById("userName").value,
+            phone: document.getElementById("phone").value,
+            address: document.getElementById("address").value
+        })
+    })
+    .then(res => res.text())
+    .then(alert);
+}
+
+// Add Found Item
+function addFound() {
+    fetch(API + "/addItem", {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({
+            itemName: document.getElementById("foundName").value,
+            location: document.getElementById("foundLocation").value,
+            type: "FOUND"
+        })
+    })
+    .then(res => res.text())
+    .then(alert);
+}
+
+// Check Match
+function checkMatch() {
+    const name = document.getElementById("lostName").value;
+    const location = document.getElementById("lostLocation").value;
+
+    fetch(`${API}/match?name=${name}&location=${location}`)
+    .then(res => res.json())
+    .then(data => {
+        if (data.match) {
+            document.getElementById("result").innerText =
+                data.message + "\n" +
+                "Contact: " + data.match.userName + "\n" +
+                "Phone: " + data.match.phone + "\n" +
+                "Address: " + data.match.address;
+        } else {
+            document.getElementById("result").innerText = data.message;
+        }
+    })
+    .catch(() => alert("Error connecting to server"));
+}
+</script>
+
+</body>
+</html>

@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Dashboard</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<div class="container">
+
+    <h2>✨ Smart Lost & Found Portal</h2>
+    <p>Welcome to your dashboard</p>
+
+    <!-- 🔔 Notifications -->
+    <div id="notifications"></div>
+
+    <!-- Welcome -->
+    <h3 id="welcome"></h3>
+
+    <!-- Actions -->
+    <button onclick="goLost()">📦 I Lost Something</button>
+    <button class="btn-secondary" onclick="goFound()">📍 I Found Something</button>
+
+    <!-- Logout -->
+    <div style="text-align:center;">
+        <button class="logout-btn" onclick="logout()">Logout</button>
+    </div>
+
+</div>
+
+<script>
+
+// USER
+const user = JSON.parse(localStorage.getItem("currentUser"));
+
+if(user){
+    document.getElementById("welcome").innerText = "Welcome, " + user.name;
+} else {
+    window.location.href = "login.html";
+}
+
+// NAVIGATION
+function goLost(){
+    window.location.href = "lost.html";
+}
+
+function goFound(){
+    window.location.href = "found.html";
+}
+
+function logout(){
+    localStorage.removeItem("currentUser");
+    window.location.href = "login.html";
+}
+
+// 🔔 LOAD NOTIFICATIONS
+function loadNotifications(){
+
+    let notifications = JSON.parse(localStorage.getItem("notifications")) || [];
+
+    let userNotifs = notifications.filter(n => 
+        n.user.name === user.name && n.found === true
+    );
+
+    if(userNotifs.length === 0){
+        document.getElementById("notifications").innerHTML = `
+            <div class="message info">No notifications yet</div>
+        `;
+        return;
+    }
+
+    let html = "";
+
+    userNotifs.forEach(n => {
+        html += `
+        <div class="message success">
+            🎉 Your item "<b>${n.itemName}</b>" has been found!
+        </div>
+        `;
+    });
+
+    document.getElementById("notifications").innerHTML = html;
+}
+
+loadNotifications();
+
+</script>
+
+</body>
+</html>

@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Lost Item</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<div class="container">
+
+    <h2>📦 Report Lost Item</h2>
+    <p>Find your lost item quickly</p>
+
+    <!-- ENVIRONMENT -->
+    <select id="env">
+        <option value="">Select Environment</option>
+        <option value="Campus">🏫 Campus</option>
+        <option value="Office">🏢 Office</option>
+        <option value="City">🌆 City</option>
+    </select>
+
+    <!-- INPUTS -->
+    <input id="name" placeholder="Item Name">
+    <input id="location" placeholder="Last Seen Location">
+    <input id="desc" placeholder="Description">
+    <input type="file" id="image">
+
+    <!-- IMAGE PREVIEW -->
+    <img id="preview">
+
+    <button onclick="submitLost()">Check Item</button>
+
+    <!-- RESULT -->
+    <div id="msg"></div>
+
+</div>
+
+<script>
+
+const API = "http://localhost:3000";
+
+function submitLost(){
+
+    const name = document.getElementById("name").value;
+    const location = document.getElementById("location").value;
+    const env = document.getElementById("env").value;
+
+    const user = JSON.parse(localStorage.getItem("currentUser"));
+
+    if(!name || !location || !env){
+        showMsg("Please fill all fields","error");
+        return;
+    }
+
+    fetch(`${API}/matchLost?name=${name}&environment=${env}`)
+    .then(res => res.json())
+    .then(data => {
+
+        if(data.match){
+
+            document.getElementById("msg").innerHTML = `
+            <div class="message success">
+                🎉 Item Found!
+
+                <br><br>
+
+                <button onclick="navigate('${data.match.location}')">
+                    🗺️ Navigate
+                </button>
+
+                <br><br>
+            </div>
+            `;
+            document.getElementById("msg").innerHTML = `
+<div class="message success">
+    🎉 Item Found!
+
+    <p><b>Finder Name:</b> ${data.match.user?.name || "N/A"}</p>
+    <p><b>Phone:</b> ${data.match.user?.phone || "N/A"}</p>
+    <p><b>Finder Address:</b> ${data.match.user?.address || "N/A"}</p>
+
+    <button onclick="navigate('${data.match.location}')">
+        🗺️ Navigate
+    </button>
+</div>
+`;
+
+        } else {
+
+            // SAVE LOST ITEM
+            fetch(`${API}/addLost`, {
+                method:"POST",
+                headers:{"Content-Type":"application/json"},
+                body:JSON.stringify({
+                    itemName:name,
+                    location,
+                    environment:env,
+                    user
+                })
+            });
+
+            document.getElementById("msg").innerHTML = `
+            <div class="message error">
+                ❌ Item not found
+
+                <br><br>
+
+                <button onclick="notifyUser()">🔔 Notify Me</button>
+            </div>
+            `;
+        }
+
+    })
+    .catch(err=>{
+        console.error(err);
+        showMsg("Server error","error");
+    });
+}
+
+// NOTIFY
+function notifyUser(){
+
+    const user = JSON.parse(localStorage.getItem("currentUser"));
+
+    const name = document.getElementById("name").value;
+    const location = document.getElementById("location").value;
+
+    let notifications = JSON.parse(localStorage.getItem("notifications")) || [];
+
+    notifications.push({
+        itemName: name,
+        location: location,
+        user: user
+    });
+
+    localStorage.setItem("notifications", JSON.stringify(notifications));
+
+    showMsg("🔔 You will be notified","success");
+
+    setTimeout(()=>{
+        window.location.href="dashboard.html";
+    },1500);
+}
+
+// SHARE DETAILS
+function shareDetails(){
+    showMsg("✅ Your details shared with finder","success");
+}
+
+// MAP NAVIGATION
+function navigate(destination){
+
+    navigator.geolocation.getCurrentPosition(pos => {
+
+        const lat = pos.coords.latitude;
+        const lon = pos.coords.longitude;
+
+        const url = `https://www.google.com/maps/dir/?api=1&origin=${lat},${lon}&destination=${destination}`;
+
+        window.open(url, "_blank");
+    });
+}
+
+// IMAGE PREVIEW
+document.getElementById("image").addEventListener("change", function(e){
+
+    const file = e.target.files[0];
+
+    if(file){
+        const reader = new FileReader();
+
+        reader.onload = function(){
+            const img = document.getElementById("preview");
+            img.src = reader.result;
+            img.style.display = "block";
+        }
+
+        reader.readAsDataURL(file);
+    }
+});
+
+// MESSAGE
+function showMsg(text,type){
+    document.getElementById("msg").innerHTML =
+        `<div class="message ${type}">${text}</div>`;
+}
+
+</script>
+
+</body>
+</html>
